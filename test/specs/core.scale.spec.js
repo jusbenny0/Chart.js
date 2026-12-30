@@ -804,6 +804,43 @@ describe('Core.scale', function() {
     expect(getBackdrops({maxTicksLimit: 2})).toEqual(expected);
   });
 
+  it.each(['x', 'y'])('should size backdrops of tick labels changed in afterFit on the %s axis', function(axis) {
+    function getBackdrops(labels, afterFit) {
+      const chart = window.acquireChart({
+        type: 'line',
+        data: {datasets: [{data: []}]},
+        options: {
+          scales: {
+            [axis]: {
+              type: 'category',
+              labels,
+              afterFit,
+              ticks: {
+                autoSkip: false,
+                showLabelBackdrop: true
+              }
+            }
+          }
+        }
+      });
+
+      return chart.scales[axis].getLabelItems().map(({label, options: {backdrop}}) => ({
+        label,
+        width: backdrop.width,
+        height: backdrop.height
+      }));
+    }
+
+    const changed = ['A long label', ['two', 'lines'], 'C'];
+    const actual = getBackdrops(['A', 'B', 'C'], (scale) => {
+      scale.ticks.forEach((tick, i) => {
+        tick.label = changed[i];
+      });
+    });
+
+    expect(actual).toEqual(getBackdrops(changed));
+  });
+
   describe('overrides', () => {
     it('should create new scale', () => {
       const chart = window.acquireChart({
